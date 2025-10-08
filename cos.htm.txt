@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="referrer" content="never">
+    <title>安全验证</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #f0f7ff 0%, #e6f0ff 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+        }
+
+        /* 爱心动画容器 */
+        .heart-container {
+            width: 120px;
+            height: 110px;
+            margin-bottom: 25px; /* 调整与文字的间距 */
+            position: relative;
+        }
+
+        /* 蓝色爱心形状 */
+        .heart {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 70px;
+            height: 60px;
+            animation: pulse 2s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+            opacity: 0;
+        }
+        .heart::before, .heart::after {
+            content: '';
+            position: absolute;
+            width: 35px;
+            height: 55px;
+            background: #3b82f6; /* 蓝色主色调 */
+            border-radius: 50px 50px 0 0;
+            box-shadow: 0 3px 15px rgba(59, 130, 246, 0.3);
+        }
+        .heart::before {
+            left: 35px;
+            transform: rotate(-45deg);
+            transform-origin: 0 100%;
+        }
+        .heart::after {
+            left: 0;
+            transform: rotate(45deg);
+            transform-origin: 100% 100%;
+        }
+
+        /* 爱心光晕效果 */
+        .heart-glow {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 100px;
+            height: 90px;
+            background: radial-gradient(circle, rgba(59, 130, 246, 0.4) 0%, rgba(255,255,255,0) 70%);
+            border-radius: 50%;
+            animation: glow 2s infinite ease-in-out;
+            opacity: 0;
+        }
+
+        /* 两行文字样式 */
+        .text {
+            color: #334155;
+            font-size: 16px;
+            text-align: center;
+            line-height: 1.8; /* 增加行高，确保分行清晰 */
+            opacity: 0;
+            animation: fadeIn 0.8s forwards 0.3s; /* 与动画同步显示 */
+        }
+
+        /* 动画定义 */
+        @keyframes pulse {
+            0% { transform: translate(-50%, -50%) scale(0.4); opacity: 0; }
+            50% { transform: translate(-50%, -50%) scale(1.1); opacity: 1; }
+            100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+        }
+        @keyframes glow {
+            0% { transform: translate(-50%, -50%) scale(0.8); opacity: 0; }
+            50% { transform: translate(-50%, -50%) scale(1.2); opacity: 0.6; }
+            100% { transform: translate(-50%, -50%) scale(0.8); opacity: 0; }
+        }
+        @keyframes fadeIn { to { opacity: 1; } }
+        @keyframes fadeOut { to { opacity: 0; transform: scale(0.95); } }
+    </style>
+</head>
+<body>
+    <div class="heart-container">
+        <div class="heart"></div>
+        <div class="heart-glow"></div>
+    </div>
+    <!-- 两行文字：通过<br>分行，保持与动画的视觉协调 -->
+    <p class="text">正在验证安全链接<br>进入欢遇记</p>
+
+    <script>
+        // 从URL参数获取目标链接（适配）
+        function getTargetUrl() {
+            try {
+                const params = new URLSearchParams(window.location.search);
+                const url = params.get('url');
+                if (!url) return null;
+
+                // 解码并验证链接格式（仅支持http/https）
+                const decodedUrl = decodeURIComponent(url);
+                if (decodedUrl.startsWith('http://') || decodedUrl.startsWith('https://')) {
+                    return decodedUrl;
+                }
+                return null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        // 2秒动画结束后自动跳转（适配微信环境）
+        window.onload = function() {
+            const targetUrl = getTargetUrl();
+            if (!targetUrl) {
+                // 参数错误时替换文字提示（方便排查问题）
+                document.querySelector('.text').innerHTML = '链接参数错误<br>请检查后重试';
+                return;
+            }
+
+            // 动画时长2秒，结束后执行跳转
+            setTimeout(() => {
+                // 页面淡出过渡
+                document.body.style.animation = 'fadeOut 0.5s forwards';
+                // 过渡结束后跳转
+                setTimeout(() => {
+                    if (typeof WeixinJSBridge !== 'undefined') {
+                        WeixinJSBridge.invoke('openUrl', { url: targetUrl });
+                    } else {
+                        window.location.href = targetUrl;
+                    }
+                }, 400);
+            }, 2000);
+        };
+    </script>
+</body>
+</html>
